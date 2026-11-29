@@ -133,7 +133,7 @@ This wrapper provides easy functions like:
 
 ```bash
 sudo apt update
-sudo apt install libgpiod-dev pkg-config cmake build-essential
+sudo apt install libgpiod-dev build-essential cmake
 ```
 
 ---

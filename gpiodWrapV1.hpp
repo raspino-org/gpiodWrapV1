@@ -14,25 +14,12 @@
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *
- * gpiodWrapV1 is a part of the Raspino-Project <https://raspino.org>
+ * gpiodWrapV1 is a part of the Raspino-Project <https://www.raspino.org>
  * @copyright Copyright (c) 2025-2026 Raspino-Projekt <dev@raspino.org>
- * @license GNU General Public License v3.0 (GPL-3.0-or-later)
+ * @license MIT
  *
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
  * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://gnu.org>.
- * 
- * Raspino (TM) is a trademark of the Raspino-Project and belongs to the community.
+ * Raspino (TM) is a trademark of the Raspino-Project.
  * https://github.com/raspino-org
  */
 
@@ -592,7 +579,7 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
 
         const bool rawValue = (value != 0);
 
-       // if (!lineDebounce(pin, rawValue)) return std::nullopt;
+        if (!lineDebounce(pin, rawValue)) return std::nullopt;
 
         if (!line_change[pin].received) {
             line_change[pin].current = rawValue;
@@ -955,13 +942,6 @@ private:
     struct LineChange {
         uint8_t current  : 1;
         uint8_t received : 1;
-
-/*
-        LineChange() :
-        current(0),
-        received(0)
-        {}
-*/
     };
 
 
@@ -1224,138 +1204,41 @@ private:
 
 ******************************************************************************************/
 
-
-/*
-// Im Button-Code:
-uint32_t now = getMillis();
-if ((now - lastDebounceTime) >= 80) { // Funktioniert auch beim Überlauf!
-    lastDebounceTime = now;
-    // Button-Status auswerten
-}
-
-
-
-
-    struct LineDebounce {
-        uint32_t last_val    :  1;
-        uint32_t line_locked :  1;
-        uint32_t debounce_ms :  8;
-        uint32_t timestamp   : 22;
-    };
-
-
     uint32_t now_ms() {
         static const auto start = std::chrono::steady_clock::now();
         return static_cast<uint32_t>(
-            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - start
+            ).count()
         );
     }
 
     bool lineDebounce(uint8_t line, uint8_t current_val) {
+        LineDebounce current = line_debounce[line].load(std::memory_order_acquire);
+        if (current.debounce_ms == 0) return true;
 
-        uint32_t state& = line_debounce[line].load(std::memory_order_relaxed);
+        LineDebounce next;
+        uint8_t val = current_val & 0x1;
 
-        if (!state.line_locked) {
-            state.line_locked = 1;
-            state.last_val    = current_val;
-            state.timestamp   = now_ms();
-            return false;
-        }
+        do {
+            uint32_t now_20bit = now_ms() & 0xFFFFF;
+            uint32_t elapsed   = (now_20bit - current.timestamp) & 0xFFFFF;
 
-        if (state.last_val == current_val) false;
+            if (current.line_locked && elapsed < current.debounce_ms) return false;
 
-        if (now_ms - state.timestamp >= state.debounce_ms) {
-            state.line_locked = 0;
-            state.timestamp   = 0;
-            return true;
-        }
-
-        return false;
-    }
-
-*/
-
-
-uint32_t now_ms() {
-    static const auto start = std::chrono::steady_clock::now();
-    return static_cast<uint32_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - start
-        ).count()
-    );
-}
-
-/*
-bool lineDebounce(uint8_t line, uint8_t current_val) {
-    LineDebounce current = line_debounce[line].load(std::memory_order_acquire);
-    if (current.debounce_ms == 0) {
-        return true;
-    }
-
-    LineDebounce next;
-    uint8_t val = current_val & 0x1;
-
-    do {
-        uint32_t now_20bit = now_ms() & 0xFFFFF;
-        uint32_t elapsed   = (now_20bit - current.timestamp) & 0xFFFFF;
-
-        // Noch innerhalb der Sperrzeit -> Event verwerfen
-        if (current.line_locked && elapsed < current.debounce_ms) {
-            return false;
-        }
-
-        // Erste Flanke ODER Sperrzeit bereits abgelaufen -> akzeptieren & neu sperren
-        next             = current;
-        next.line_locked = 1;
-        next.last_val    = val;
-        next.timestamp   = now_20bit;
-
-    } while (!line_debounce[line].compare_exchange_weak(
-        current, next, std::memory_order_release, std::memory_order_acquire));
-
-    return true;
-}
-
-
-
-bool lineDebounce_neu(uint8_t line, uint8_t current_val) {
-    LineDebounce current = line_debounce[line].load(std::memory_order_acquire);
-    LineDebounce next;
-    bool result = false;
-
-    do {
-        next = current;
-        result = false;
-        uint32_t now_20bit = now_ms() & 0xFFFFF;
-
-        if (!current.line_locked) {
+            next             = current;
             next.line_locked = 1;
-            next.last_val    = current_val & 0x1;
+            next.last_val    = val;
             next.timestamp   = now_20bit;
-            result = false;
-        } 
-        else if (current.last_val == (current_val & 0x1)) {
-            return false; // Keine Änderung nötig, direkt raus
-        } 
-        else {
-            // 20-Bit Wrap-Around-sichere Differenz
-            uint32_t elapsed = (now_20bit - current.timestamp) & 0xFFFFF;
-            if (elapsed >= current.debounce_ms) {
-                next.line_locked = 1;
-                next.last_val    = current_val & 0x1; // Vermutlich wolltest du den neuen Wert merken
-                next.timestamp   = 0;
-                result = true;
-            } else {
-                return false;
-            }
-        }
-    } while (!line_debounce[line].compare_exchange_weak(
-        current, next, std::memory_order_release, std::memory_order_acquire));
 
-    return result;
-}
+        } while (!line_debounce[line].compare_exchange_weak(current, next, std::memory_order_release, std::memory_order_acquire));
 
-*/
+        return true;
+
+    }
+
+
+
 /******************************************************************************************
 
     GUARD CLAUSE
@@ -1987,7 +1870,7 @@ bool lineDebounce_neu(uint8_t line, uint8_t current_val) {
 
     void spinHybrid(uint32_t us, UnpackedFlags flags) {
 
-            const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+        const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
 
         uint32_t wakeup_latency = 100;
 
@@ -2151,10 +2034,10 @@ namespace gpiodwrapv1 {
     constexpr auto OFFSET_NONE     = gpiodWrapV1::PinFlags::OFFSET_NONE;
     constexpr auto OFFSET_20       = gpiodWrapV1::PinFlags::OFFSET_20;
     constexpr auto OFFSET_40       = gpiodWrapV1::PinFlags::OFFSET_40;
-    constexpr auto OFFSET_60       = gpiodWrapV1::PinFlags::OFFSET_60;   //  Pi4 & 5, CM4 & 5, Pi400 & 500
-    constexpr auto OFFSET_80       = gpiodWrapV1::PinFlags::OFFSET_80;   //  Pi3, CM3
-    constexpr auto OFFSET_100      = gpiodWrapV1::PinFlags::OFFSET_100;  //  Pi2, CM2, ZERO2
-    constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;  //  Pi1, CM1, ZERO1
+    constexpr auto OFFSET_60       = gpiodWrapV1::PinFlags::OFFSET_60;
+    constexpr auto OFFSET_80       = gpiodWrapV1::PinFlags::OFFSET_80;
+    constexpr auto OFFSET_100      = gpiodWrapV1::PinFlags::OFFSET_100;
+    constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;
     constexpr auto OFFSET_140      = gpiodWrapV1::PinFlags::OFFSET_140;
 
-} //namespace gpiodwrap
+} //namespace gpiodwrapv1

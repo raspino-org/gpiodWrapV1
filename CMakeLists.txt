@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16) # Raspbian 10 Buster / Bookworm kompatibel
 
-project(gpiodWrapV1 VERSION 0.1.2 LANGUAGES CXX)
+project(gpiodWrapV1 VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,6 +47,7 @@ else()
             message(STATUS "SIGNAL-HANDLING ENABLE")
         endif()
 
+        #add_subdirectory(tests)
         add_subdirectory(examples)
 
     endif()

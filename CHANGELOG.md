@@ -1,6 +1,101 @@
 ## Changelog gpiodWrapV1
 ### Autor: Kay Donau
 
+All notable changes to `gpiodWrapV1` will be documented in this file.
+
+## 2026-12-01
+
+> **Major Release: Full `gpiodWrap` (v2) Feature Parity & Software Debouncing**
+
+`gpiodWrapV1` reaches v1.0.0 with complete API and feature parity with `gpiodWrap` (`libgpiod` v2)—including deterministic software debouncing—with the sole exception of hardware event clock selection, which is unsupported by the `libgpiod` v1.6.x kernel ABI.
+
+### ⚠️ Breaking Changes
+- **Split `PinMode` into `OutputMode` and `InputMode`:** Replaced the unified `PinMode` enum with separate, type-safe `OutputMode` and `InputMode` enums and corresponding `configurePin()` overloads to prevent invalid direction/bias combinations at compile time.
+
+### Added
+- **State Management:**
+  - `resetPin()`: Resets a pin's configuration and active worker state back to defaults.
+  - `releasePin()`: Explicitly releases a requested GPIO line back to the kernel.
+- **Software PWM & Pulse Generation:**
+  - `pulsePin()`: Generates queued high/low timing pulses (`high_duration`, `low_duration`) or updates worker behavior dynamically via `PinFlags`.
+  - `pwmPin()`: Generates software-timed PWM signals by duty cycle (`0.0f–100.0f%`) and frequency (`Hz`) with live queue updates and `PinFlags` configuration.
+- **Asynchronous Edge Interrupts:**
+  - `interruptPin()`: Monitors configured GPIO lines asynchronously for edge events and invokes flexible user callbacks (`void()`, `void(int)`, `void(int, PinEdgeLevel)`, `void(int, uint64_t)`, or `void(int, PinEdgeLevel, uint64_t)`) with configurable `TimeUnit`, event buffer size, and poll timeout.
+- **Software Debouncing:**
+  - Added deterministic software-level debouncing to reliably filter mechanical switch bounce on hardware/kernel setups where native v1 kernel debouncing is unavailable or unsupported.
+- **Worker, Timing & Jitter Control API:**
+  - Added `PinFlags` builder methods and direct per-pin setters: `setWorker()`, `setRunMode()`, `setUnitMode()`, `setInvertMode()`, `setIdleUnit()`, `setIdleDuration()`, `setSpinMode()`, `setSpinLatency()`, `setSpinPriority()`, and `setJitterOffset()`.
+- **Pin Lifecycle:**
+  - `setCycleCount()` & `getCycleCount()`: Configures and queries the number of execution cycles for queued `PulseThread`, `PwmThread`, or `InterruptThread` workers.
+- **Diagnostics:**
+  - `getDebugMsg()`: Prints human-readable `[APP]` and `[GPIOD]` diagnostic messages for negative API error codes to `std::cerr`.
+- **Full `gpiodWrap` (v2) Feature Parity:** All remaining utilities, timing helpers, and safety mechanisms from `gpiodWrap` v2 are now natively supported on `libgpiod` v1.6.x (excluding hardware clock selection due to v1 kernel ABI limitations).
+
+---
+
+## 2026-11-08
+
+> **Hotfix & Stability Patch for Thread Synchronization and Lifecycle Management**
+
+Focus areas: Constructor, destructor, signal handling, and the watchdog thread.
+
+### Fixed
+- **Watchdog Thread (Resolved Exit Deadlock):** Fixed a logic bug in the watchdog's `while` loop where the thread was not properly bound to its `running` flag, causing normally exiting programs to hang in the background after `main()` returned.
+- **Shutdown Race Condition:** Synchronized the main thread (destructor) and background thread (watchdog) to guarantee system-wide that `closeChip()` cannot be executed concurrently or twice. Duplicate cleanup execution is completely eliminated.
+
+### Optimized
+- **Constructor Structure:** The watchdog thread now remains completely inactive when signal handling is disabled. Prepared the architecture for future versions where the watchdog will handle additional monitoring tasks and run by default.
+- **Destructor & Signal Lifecycle:**
+  - *Scenario A (Normal Exit):* When a program runs to completion, the destructor cleanly stops the watchdog and executes `closeChip()`.
+  - *Scenario B (Interruption via Ctrl+C):* On hard interruption, the watchdog intercepts the signal, immediately transitions all lines into a safe state (`Safe-by-Default`), and cleanly forwards the signal (`^C`) back to the OS via POSIX `raise()`.
+  - *Note:* When signal handling is disabled, GPIO lines cannot be automatically reset to a safe `INPUT` state upon hard termination.
+
+---
+
+## 2026-11-07
+
+> **Hotfix & Stability Patch for Edge Detection and API Safety**
+
+### Fixed
+- **`getPinChange()`:** Fixed an initialization bug where starting the application falsely reported an initial state transition even when the pin remained stable at its default level. The function now silently synchronizes with the pin's current hardware state on its very first call and only fires an event upon an actual subsequent level change.
+- **System-Wide API Guarding:** Enforced the `validRequest()` guard clause across all I/O paths (`setPin`, `getPin`, `getPinChange`, `configurePin`). Invalid pin offsets are caught immediately upon entry, preventing segmentation faults and undefined behavior.
+- **CMakeLists:** Structured binary output generation into a dedicated output directory.
+
+### Optimized
+- **Compact State Tracking (`LineChange`):** Introduced a state-tracking struct using C++ bitfields. Both the current pin state (`current`) and the initialization flag (`received`) occupy **only 2 bits** of memory combined. As a result, the entire `line_change` array for all available GPIO lines requires just a few bytes of RAM, maximizing CPU cache efficiency with zero heap overhead.
+
+---
+
+## 2026-11-06
+
+Initial release (`v0.1.0`) of the `libgpiod` v1 wrapper.
+Tailored for maximum performance and stability on legacy Linux systems and single-core hardware such as the Raspberry Pi 1 (ARMv6) running Debian Bookworm (`libgpiod` v1.6.3).
+
+### Features & Optimizations
+- **Static Data Structures over Maps:** Each GPIO line uses a dedicated, fixed memory block (`static_line_data`) laid out for optimal CPU cache locality.
+- **ARMv6 Lock-Free Signal Handling:** Signal flags utilize `std::atomic<uint32_t>` to guarantee true lock-free operations via `LDREX`/`STREX` instructions on older Pi 1 (ARMv6) CPUs instead of expensive mutex locks.
+- **Compact `PinMode` Design:** Combines logical direction and physical hardware resistors (pull-up/pull-down) into a single, self-explanatory enum (e.g., `PULLUP`, `OPEN_DRAIN`).
+- **Native Kernel Debouncing:** Utilizes the kernel's native `gpiod_line_set_config()` interface with microsecond (µs) precision.
+- **Centralized Build Output:** Configured CMake so all compiled example binaries are placed into a central `/bin` directory.
+
+### Added (API v0.1.0)
+- `configurePin()`: Configures a GPIO pin (offset) with a combined `PinMode` and optional debounce period (in ms).
+- `setPin()`: Sets the logical output level (`HIGH`/`LOW`) directly on the v1 `gpiod_line` handle with minimal overhead.
+- `getPin()`: Reads the current hardware logic level of a pin.
+- `getPinChange()`: State monitor that returns a value (`std::optional`) only when an actual level transition has occurred.
+- `findChip()`: Automatically scans `/dev` for known Raspberry Pi GPIO chips (`pinctrl-rp1`, `rp1-gpio`, `pcm2712`, etc.) by driver label.
+- `closeChip()`: Safely closes the chip, stops the watchdog, and resets all active pins to a high-impedance, safe `INPUT` state via `safeStateLine()`.
+
+### Signal Handling
+- Integrated watchdog thread and signal handler (`SIGINT`, `SIGTERM`) for automatic resource cleanup on termination. Can be completely disabled at compile time via the `GPIODWRAPV1_DISABLE_SIGNALS` CMake flag.
+
+
+
+
+
+
+
+
 Alle signifikanten Änderungen am gpiodWrapV1 werden hier dokumentiert.
 
 
@@ -17,7 +112,7 @@ Heutige Schwerpunkte: Konstruktor, Destruktor, Signal-Handling und der Watchdog-
 ### Optimized
 - **Konstruktor-Struktur:** Der Watchdog-Thread ist bei deaktiviertem Signal-Handling nun vollständig inaktiv. Für zukünftige Versionen ist vorbereitet, dass der Watchdog weitere Kontrollaufgaben übernimmt und dann standardmäßig aktiv sein wird.
 - **Destruktor & Signal-Lebenszyklus:** 
-  - *Szenario A (Reguläres Ende):* Läuft ein Programm bis zum Ende durch, deaktiviert der Destruktor den Watchdog kontrolliert und führt `closeChip()` aus (`Safe-by-Default`). 
+  - *Szenario A (Reguläres Ende):* Läuft ein Programm bis zum Ende durch, deaktiviert der Destruktor den Watchdog kontrolliert und führt `closeChip()` aus. 
   - *Szenario B (Abbruch via Strg+C):* Wird das Programm hart unterbrochen, fängt der Watchdog das Signal ab, versetzt alle Leitungen augenblicklich in den sicheren Zustand (`Safe-by-Default`) und gibt das Signal via POSIX-`raise()` (^C) sauber an das Betriebssystem zurück.
   - *Wichtiger Hinweis:* Ohne Signal-Handler können die GPIO-Lines bei einem harten Abbruch nicht in den sicheren Input-Zustand zurückgesetzt werden.
 

@@ -1,32 +1,15 @@
 /**
- * @file setPin example set_pin.cpp
- *
+ * @file set_pin.cpp
+ * @brief setPin example
  *
  * @author Kay Donau
- * @date 11.2026
+ * @date 12.2026
  *
- * @github https://github.com/raspino-org/gpioWrapV1
+ * @github https://github.com/raspino-org/gpiodWrapV1
  *
  * gpiodWrapV1 is a part of the Raspino-Project <https://raspino.org>
  * @copyright Copyright (c) 2025-2026 Raspino-Projekt <dev@raspino.org>
  * @license GNU General Public License v3.0 (GPL-3.0-or-later)
- *
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- * 
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * 
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://gnu.org>.
- * 
- * Raspino (TM) is a trademark of the Raspino-Project and belongs to the community.
- * https://github.com/raspino-org
  */
 
 
@@ -36,18 +19,22 @@
 
 #include "gpiodWrapV1.hpp"
 
-gpiodWrapV1 gpio;
+gpiodWrapV1 gpio(0);
 
 constexpr int led = 17;
 
 int main() {
     using namespace gpiodwrapv1;
 
-    gpio.configurePin(led, OUTPUT);
+    std::cout << "Set a one-time interval for the LED.\n\nExit example Ctrl+C\n";
+
+    int res = gpio.configurePin(led, OUTPUT);
+    if (res != 0) gpio.getDebugMsg(res);
 
     while(true) {
 
-        gpio.setPin(led, HIGH);
+        int val = gpio.setPin(led, HIGH);
+        if (val != 0) gpio.getDebugMsg(res);
         std::this_thread::sleep_for(std::chrono::milliseconds{1000});
 
         gpio.setPin(led, LOW);

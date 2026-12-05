@@ -54,11 +54,17 @@ int main() {
 ```
 ---
 ## 🚀 Features
-✔️ **Header-Only Interface:** Minimalistic architecture for effortless integration into your CMake projects.  
-✔️ **Combined Pin Modes:** No tedious flag management—logical direction and physical pull resistors are configured in a single, intuitive step.  
-✔️ **Kernel-Level Debouncing:** Utilizes native Linux hardware/kernel-level debouncing via the libgpiod C-API.  
-✔️ **Safe-by-Default:** All requested lines are automatically reverted to a safe, high-impedance INPUT state.  
-✔️ **GPIO Wrapper:** Works with libgpiod >=1.6.0
+
+✔️  **Header-Only Interface:** Minimalistic architecture for effortless integration into your CMake projects.  
+✔️  **Arduino-Style Simplicity:** Familiar, readable calls (`configurePin`, `setPin`, `getPin`, `pulsePin`, `pwmPin`, `interruptPin`) with sensible defaults.  
+✔️  **Real-Time Fine-Tuning (`PinFlags`):** Control spin wait strategies (`OFF`, `YIELD`, `NOP`, `BUSY`), Linux real time thread priorities (`SCHED_FIFO`), and board specific jitter offsets measured with a Rigol oscilloscope.  
+✔️  **Combined Pin Modes:** No tedious flag management—logical direction and physical pull resistors are configured in a single, intuitive step.  
+✔️  **Non-Blocking Background Workers:** Dedicated per pin worker threads handle pulse queues, software PWM, and asynchronous edge interrupts without blocking `main()`.  
+✔️  **Kernel-Level Debouncing:** Utilizes native Linux hardware/kernel-level debouncing via the libgpiod C-API.  
+✔️  **Safe-Signal & Watchdog-Handling:** Builtin lock-free POSIX signal handling (`SIGINT` / `SIGTERM`) ensures worker threads stop and GPIO lines return to a safe state on exit. 
+✔️  **SoftWare-Debounce:** 
+✔️  **GPIO Wrapper:** Works with libgpiod >=1.6.0  
+
 
 ---
 ## ✨ System Requirements

@@ -188,24 +188,6 @@ In C++ Source Code:
 ```
 
 ---
-## 📄 License: GNU GPLv3
-gpiodWrap is 100% free and open-source software. You are welcome to use, modify, and share it in your personal, educational, and open-source projects. Under the GPLv3, any distributed software that incorporates gpiodWrap must also remain free and open-source under the same license—keeping improvements open for the entire Raspberry Pi community.
-
-## What does GPLv3 actually mean – and why was it chosen for this api & Raspino-Initiative?
-
-#### Protection Against Exploitation & Fairness for the Community
-
-* **Protection Against "One-Way Commercialization":**
-  Under permissive licenses like MIT or Apache-2.0, any vendor can take open-source code, embed it into a proprietary commercial product, sell it for profit, and never contribute a single improvement back to the community.
-
-* **Fairness Through Copyleft:**
-  With **GPLv3**, every **maker**, **student**, **hobbyist**, and open-source project is completely free to use, modify, and share these sources at zero cost. However, anyone who integrates this code into distributed software must also release their software under the GPLv3, ensuring that enhancements remain open for the entire **community**.
-
-* **Flexibility via Dual Licensing:**
-  Because full copyright remains with the author, legitimate commercial partners can still request an individual proprietary license (dual licensing) when needed—a proven model used by major open-source projects such as Qt and My
-  SQL.
-
----
 ## 🤝 Contributions
 
 Pull requests and improvements are welcome.  

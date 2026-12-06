@@ -1,66 +1,73 @@
 <div align="center">
   <img src="/resources/images/gwv1.png" alt="gpiodWrapV1 Logo" width="260">
+  <br><br>
+  Modern C++ on the Raspberry Pi, as easy as Arduino. 
+  <br>Engineered for real-time determinism designed to make GPIO access on Linux and Raspberry Pi simple, readable, and intuitive.  
 </div>
 <br>
-
-
-A highly efficient, lightweight, and thread-safe C++17 wrapper library for **libgpiod V1** (recommended for v1.6.0 and higher).
-
-This project was specifically engineered for maximum performance on legacy embedded hardware (such as the **Raspberry Pi 1 / ARMv6** running Debian Bookworm). It eliminates unnecessary runtime overhead—such as map lookups—and utilizes atomic, lock-free CPU operations for robust signal and resource management.
+<br>
 
 #### Also available for libgpiod V2 (v2.x) <a href="https://github.com/raspino-org/gpiodWrap">gpioWrap</a>
 
 ---
-### Quick Code Example (`Create a project in under 5 minutes`)
+
+  
+`gpiodWrapV1` is a header-only C++17 wrapper and part of the **[Raspino Initiative](https://www.raspino.org)** (external link). It is a highly efficient, lightweight, and thread-safe C++17 wrapper library for **libgpiod V1** (version 1.6.0 or later recommended). It replaces the complexity of direct kernel "character device" APIs with clear, Arduino-inspired functions. Furthermore, it provides support for multi-threaded pulse generation, software PWM, hardware-based edge interrupts, and jitter compensation calibrated using an oscilloscope.
+
+📖 **[Read the Full HTML Documentation](https://www.raspino.org/projects/gpiodwrap/index.php)**  (External link) *(or open `docs/...`)*  
+
+📊 **[Explore benchmarks & measurement results](https://www.raspino.org/projects/gpiodwrap/benchmarks.php))**  (External link)  
+
+---
+
+  
+## 🚀 Features
+
+✔️  **Header-Only Interface:** Minimalistic architecture for effortless integration into your CMake projects.  
+✔️  **Arduino-Style Simplicity:** Familiar, readable calls with sensible defaults.  
+✔️  **Real-Time Fine-Tuning (`PinFlags`):** Control spin wait strategies (`OFF`, `YIELD`, `NOP`, `BUSY`).  
+✔️  **IDLE-JitterOffset:** Board specific jitter offsets measured with a Rigol oscilloscope.  
+✔️  **Combined Pin Modes:** Physical pull resistors are configured in a single, intuitive step.  
+✔️  **Non-Blocking Background Workers:** Dedicated per pin worker threads handle without blocking `main()`.  
+✔️  **Safe-Signal & Watchdog-Handling:** Builtin lock-free POSIX signal handling safe state pins on exit.  
+✔️  **SoftWare-Debounce:**  Input pin debouncing – easy to configure  
+✔️  **GPIO Wrapper:** Works with libgpiod >=1.6.0 
+
+---
+
+  
+## 🚀 Quick Start: Button & LED  
+
+All public functions expect the **BCM GPIO pin number** (e.g., `17` for GPIO17). – No more confusion!
 
 ```cpp
-#include <iostream>
-#include <chrono>
-#include <thread>
+#include "gpiodWrap.hpp"
 
-#include "gpiodWrapV1.hpp"
+gpiodWrap gpio; // Chip auto detection active
 
-gpiodWrapV1 gpio;
-
-constexpr int LED_PIN = 17;
-constexpr int BUTTON_PIN = 27;
+constexpr int button = 27;
+constexpr int led    = 17;
 
 int main() {
+    // Recommended: import convenience aliases inside local function scope
+    using namespace gpiodwrap;
 
-    using namespace gpiodwrapv1;
+    gpio.configurePin(button, PULLUP);
+    gpio.configurePin(led, OUTPUT);
 
-    // Configure Pin 27 as an input with an active pull-up and 30ms hrtimer or hardware debouncing
-    gpio.configurePin(BUTTON_PIN, PULLUP, 30);
-    
-    // Configure Pin 17 as a standard push-pull output
-    gpio.configurePin(LED_PIN, OUTPUT);
-
-    bool led_state = false;
-
-    while(true) {
-        // Fetch the pin state only when a physical level transition occurs
-        auto change_event = gpio.getPinChange(BUTTON_PIN);
-
-        if (change_event == LOW) { // Button pressed (switched to GND)
-            led_state = !led_state;
-            gpio.setPin(LED_PIN, led_state ? HIGH : LOW);
-            std::cout << "LED toggled: " << (led_state ? "ON" : "OFF") << "\n";
+    while (true) {
+        if (gpio.getPin(button) == LOW) {
+            gpio.setPin(led, HIGH);
+        } else {
+            gpio.setPin(led, LOW);
         }
-
-        std::this_thread::sleep_for(std::chrono::milliseconds{100});
     }
-    return 0;
 }
 ```
----
-## 🚀 Features
-✔️ **Header-Only Interface:** Minimalistic architecture for effortless integration into your CMake projects.  
-✔️ **Combined Pin Modes:** No tedious flag management—logical direction and physical pull resistors are configured in a single, intuitive step.  
-✔️ **Kernel-Level Debouncing:** Utilizes native Linux hardware/kernel-level debouncing via the libgpiod C-API.  
-✔️ **Safe-by-Default:** All requested lines are automatically reverted to a safe, high-impedance INPUT state.  
-✔️ **GPIO Wrapper:** Works with libgpiod >=1.6.0
 
 ---
+
+  
 ## ✨ System Requirements
 - Linux kernel with an active GPIO character device subsystem.
 - `libgpiod-dev` >= 1.6.0 (fully tested with v1.6.3 on Raspberry Pi OS Bookworm).
@@ -68,98 +75,65 @@ int main() {
 - CMake >= 3.16.
 
 ---
-# 🧩 Provided Functions
 
-This wrapper provides easy functions like:
-
-<br>
-<table width="100%">
-  <thead>
-    <tr>
-      <th align="left" width="450">Basic configuration</th>
-      <th align="left" width="550">Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>gpiodWrapV1 gpio</code></td>
-      <td>Automatic search chip number.</td>
-    </tr>
-    <tr>
-      <td><code>gpiodWrapV1 gpio(chipnum)</code></td>
-      <td>Specific chip number.</td>
-    </tr>
-  </tbody>
-</table>
-<br><br>
-<table width="100%">
-  <thead>
-    <tr>
-      <th align="left" width="450">Basic function</th>
-      <th align="left" width="550">Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><code>openChip(chipnum)</code></td>
-      <td>Open specifically.</td>
-    </tr>
-    <tr>
-      <td><code>closeChip()</code></td>
-      <td>Returns outputs to a safe state, releases resources.</td>
-    </tr>
-    <tr>
-      <td><code>configurePin(pin, PinMode, Debounce, PinPolarity, Consumer)</code></td>
-      <td>Configured the line.</td>
-    </tr>
-    <tr>
-      <td><code>setPin(pin, HIGH/LOW)</code></td>
-      <td>Sets output configured line to high or low level.</td>
-    </tr>
-    <tr>
-      <td><code>getPin(pin)</code></td>
-      <td>Reads the intput configured line and return Pinvalue HIGH/LOW/ERROR.</td>
-    </tr>
-    <tr>
-      <td><code>getPinChange(pin)</code></td>
-      <td>Reads the intput configured line and return Pinvalue HIGH/LOW/ERROR at every level change.</td>
-    </tr>
-  </tbody>
-</table>
-<br>
-
----
+  
 ## 🔧 Installation
 
 ```bash
-sudo apt update
-sudo apt install libgpiod-dev build-essential cmake
-```
+sudo apt update && sudo apt install libgpiod-dev build-essential cmake
 
----
-## 📦 Build System & Compiling Examples
 
-The project relies entirely on CMake. All executable examples located in the `examples/` directory are automatically deployed to a central `bin/` directory in the project root upon building.
-
-```bash
+# CMake Build (output directory bin)
+cd gpiodWrapV1
 mkdir build && cd build
 cmake ..
-make
+make -j4
+
+
+# Or Compile in a shared folder
+g++ -std=c++17 -O2 main.cpp -o app -lgpiod -pthread
+
+# Run
+./app
+```
+
+---  
+
+
+## 👮🏼‍♂️ No Root Required
+
+```bash
+//Check the gpio group
+  groups 
+
+//if it doesn't show up, keep going (don't forget the 'a').
+  sudo usermod -aG gpio username
+
+//Sign up again
+  exit
+
 ```
 
 ---
-## ⚡ API Reference
 
-### Pin Modes (`PinMode`)
-- `INPUT` / `BIAS_DISABLE`: High-impedance input mode without pull-resistors (floating).
-- `PULLUP`: Input mode with an activated internal pull-up resistor (ideal for active-low buttons switching to GND).
-- `PULLDOWN`: Input mode with an activated internal pull-down resistor.
-- `OUTPUT`: Standard push-pull output mode (actively drives HIGH and LOW).
-- `OUTPUT_PULLUP`: Output mode with an active internal pull-up resistor.
-- `OPEN_DRAIN`: Open-drain output mode (actively pulls to GND, becomes high-impedance for HIGH states).
-- `OPEN_SOURCE`: Open-source output mode (actively drives HIGH, becomes high-impedance for LOW states).
+  
+## 📚 Documentation Overview
+
+The complete API reference, parameter tables, and code examples are available in the [`docs/`](docs/) directory:
+
+1. **[Overview & Architecture](docs/api.md)** - Namespace design, BCM numbering, and module overview.
+2. **[Quick Start & Basic I/O](docs/api.md#1-chip-initialization--lifecycle)** - `openChip`, `closeChip`, Watchdog/Signal handling, `PinConfig`, `setPin`, `getPin`, `getPinChange`.
+3. **[Pulse & Software PWM](docs/api.md#4-asynchronous-pulse--software-pwm)** - `pulsePin`, `pwmPin`, command queues (`LOOP` vs. `SEQUENCE`), and `setCycleCount`.
+4. **[Asynchronous Interrupts](docs/api.md#5-asynchronous-edge-interrupts)** - `interruptPin`, lambda callbacks, kernel debouncing, and clock sources.
+5. **[PinFlags & Real-Time Tuning](docs/pinflags.md)** - All 3 configuration styles, spin modes, thread priorities, and Raspberry Pi jitter offset table.
+6. **[CycleCount](docs/api.md#6-cycle-counters--live-runtime-control-pinflags)** - `setCycleCount` `getCycleCount` Sets the number of execution cycles (`0` = infinite) for all worker types per line.
+7. **[JitterOffset](docs/pinflags.md#7-idle-duration--jitter-offset-setidleduration-setjitteroffset)** - Compensates kernel wakeup latency in microsecond mode (`0` to `140 µs` in `20 µs` steps).
+8. **[Return & Error Codes](docs/api.md#8-return--error-codes).** - Readable terminal output of API error codes.
+
 
 ---
+
+  
 ## 🚨 Hardware Safety & Signal Handling (Safe-by-Default)
 
 Uncontrolled program termination (e.g., via `Ctrl + C` / `SIGINT or SIGTERM`) can be hazardous in hardware control applications if outputs connected to motors, relays, or heating elements remain active in an undefined state.
@@ -175,6 +149,8 @@ Uncontrolled program termination (e.g., via `Ctrl + C` / `SIGINT or SIGTERM`) ca
     The POSIX signal handler exclusively modifies atomic flags (100% `async-signal-safe`). Hardware cleanup is executed asynchronously in a separate watchdog thread—completely free from C library locks or deadlock risks.
 
 ---
+
+  
 ## 🛠️ Disabling Signal Handling
 If your application logic manages OS signals independently, the built-in signal interception mechanism and its watchdog thread can be disabled entirely with zero runtime overhead via CMake:
 
@@ -188,15 +164,30 @@ In C++ Source Code:
 ```
 
 ---
+
+  
+## 📄 License: MIT
+
+You are free to use, modify, and distribute this project.  
+
+---
+
+  
 ## 🤝 Contributions
 
 Pull requests and improvements are welcome.  
-Feel free to fork, enhance, or suggest features.
+Feel free to fork, enhance, or suggest features.  
+
+
+⭐ If this wrapper helps your project consider starring it on GitHub!  
 
 ---
-⭐ If this wrapper helps your project — consider starring it on GitHub!
 
-Copyright (C) 2026 Raspino-Projekt <dev@raspino.org>
+
+  
+Copyright (C) 2025-2026 Raspino is a trademark of Raspino Projekt <dev@raspino.org>
 
 *Raspberry Pi is a trademark of the Raspberry Pi Foundation. Arduino is a trademark of Arduino AG. This project is an independent open-source development and is not affiliated with, endorsed, or sponsored by the Raspberry Pi Foundation or Arduino AG.*
+Feel free to fork, enhance, or suggest features.
+
 

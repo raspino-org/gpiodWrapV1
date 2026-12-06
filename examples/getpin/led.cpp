@@ -25,6 +25,8 @@ constexpr int button = 27;
 int main() {
     using namespace gpiodwrapv1;
 
+    std::cout << "Press button on line " << button << " or exit example Ctrl+C\n";
+
     gpio.configurePin(button, PULLUP, 30);
     gpio.configurePin(led, OUTPUT);
 

@@ -6,7 +6,7 @@
 
 
 
-## 📖 API Reference `gpiodWrapV1 >= v0.1.x`
+## 📖 API Reference `gpiodWrap >= v2.x.x` & `gpiodWrapV1 >= v1.x.x`
 
 All public methods, types, and enums live inside the classes. For convenience, common constants and enums are also exposed via `using namespace gpiodwrap;` & `using namespace gpiodwrapv1;`.
 <br><br><br>

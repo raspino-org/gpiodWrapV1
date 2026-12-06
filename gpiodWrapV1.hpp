@@ -10,7 +10,7 @@
  * @author Kay Donau
  * @gpiodWrapV1
  * @version 1.0.0
- * @date 2026-12-5
+ * @date 2026-12-6
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *
@@ -93,7 +93,7 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
     enum class WorkerType   : uint32_t { NoThread = 0, AutoThread = 1, PulseThread = 2, PwmThread = 3, InterruptThread = 4 };
 
 
-    static constexpr std::size_t MaxLineEntries{30};
+    static constexpr std::size_t MaxLineEntries{32};
 
     struct PinConfig {
 
@@ -303,6 +303,9 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
             chip = nullptr;
         }
 
+        for (int i=0; i<MaxLineEntries; i++)
+            clearLineState(i, true);
+
         chip_closing.store(false, std::memory_order_relaxed);
     }
 
@@ -458,12 +461,14 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
     * @param  val Target logic level for output pins after reset (default: PinValue::LOW).
     * @return 0 on success, or a negative error code on failure.
     */
-    int resetPin(unsigned int pin, PinValue val = PinValue::LOW) {
+    int resetPin(unsigned int pin, PinValue val = PinValue::LOW, bool full_reset = false) {
 
         const int8_t valid = validRequest(pin);
         if (valid != 0) return valid;
 
         stopWorkerThreads(pin);
+
+        clearLineState(pin, full_reset);
 
         if (static_line_data[pin].is_output) return setPin(pin, val);
 
@@ -487,7 +492,7 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
         const int8_t valid = validRequest(pin);
         if (valid != 0) return valid;
 
-        const int8_t result = resetPin(pin);
+        const int8_t result = resetPin(pin, PinValue::LOW, true);
         if (result != 0) return result;
 
         gpiod_line* req = nullptr;
@@ -553,8 +558,6 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
         struct gpiod_line* line;
         {
             std::scoped_lock lock(static_line_data[pin].mtx);
-            if (static_line_data[pin].request == nullptr) return PinValue::ERROR;
-
             line = static_line_data[pin].request;
             if (!line) return PinValue::ERROR;
         }
@@ -562,7 +565,16 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
         const int8_t value = gpiod_line_get_value(line);
         if (value < 0) return PinValue::ERROR;
 
-        return (value != 0) ? PinValue::HIGH : PinValue::LOW;
+        const bool rawValue = (value != 0);
+
+        if (line_debounce[pin].debounce_ms > 0) {
+            if (!lineDebounce(pin, rawValue))
+                return line_change[pin].current ? PinValue::HIGH : PinValue::LOW;
+            line_change[pin].current  = rawValue;
+            line_change[pin].received = 1;
+        }
+
+        return rawValue ? PinValue::HIGH : PinValue::LOW;
     }
 
 
@@ -581,8 +593,6 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
         struct gpiod_line* line;
         {
             std::scoped_lock lock(static_line_data[pin].mtx);
-            if (static_line_data[pin].request == nullptr) return PinValue::ERROR;
-
             line = static_line_data[pin].request;
             if (!line) return PinValue::ERROR;
         }
@@ -592,20 +602,19 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
 
         const bool rawValue = (value != 0);
 
-       // if (!lineDebounce(pin, rawValue)) return std::nullopt;
+        if (!lineDebounce(pin, rawValue)) return std::nullopt;
 
         if (!line_change[pin].received) {
-            line_change[pin].current = rawValue;
+            line_change[pin].current  = rawValue;
             line_change[pin].received = 1;
             return std::nullopt;
         }
 
         if (line_change[pin].current == rawValue) {
-            return std::nullopt; 
+            return std::nullopt;
         }
 
         line_change[pin].current = rawValue;
-
         return rawValue ? PinValue::HIGH : PinValue::LOW;
     }
 
@@ -955,22 +964,17 @@ private:
     struct LineChange {
         uint8_t current  : 1;
         uint8_t received : 1;
-
-/*
-        LineChange() :
-        current(0),
-        received(0)
-        {}
-*/
     };
 
 
-    struct alignas(4) LineDebounce {
-        uint32_t event_type  :  2;
-        uint32_t last_type   :  2;
-        uint32_t line_locked :  1;
-        uint32_t debounce_ms : 10;
-        uint32_t timestamp   : 16;
+    struct alignas(8) LineDebounce {
+        uint32_t timestamp;
+        uint16_t debounce_ms;
+        uint8_t  event_type  : 2;
+        uint8_t  last_type   : 2;
+        uint8_t  last_val    : 1;
+        uint8_t  line_locked : 1;
+        uint8_t  reserved    : 3;
     };
 
 
@@ -1032,12 +1036,12 @@ private:
 
     std::array<LineChange, MaxLineEntries> line_change{};
 
-    std::array<LineFlags, MaxLineEntries>   pulse_flags;
+    std::array<LineFlags, MaxLineEntries> pulse_flags;
     std::array<DynamicLineControl, MaxLineEntries> pulse_data;
     std::array<std::atomic<uint32_t>, MaxLineEntries> pulse_last_high{};
     std::array<std::atomic<uint32_t>, MaxLineEntries> pulse_last_low{};
 
-    std::array<LineFlags, MaxLineEntries>   pwm_flags;
+    std::array<LineFlags, MaxLineEntries> pwm_flags;
     std::array<DynamicLineControl, MaxLineEntries> pwm_data;
     std::array<std::atomic<uint32_t>, MaxLineEntries> pwm_last_high{};
     std::array<std::atomic<uint32_t>, MaxLineEntries> pwm_last_low{};
@@ -1137,6 +1141,8 @@ private:
 
         stopWorkerThreads(line);
 
+        clearLineState(line, true);
+
         {
             std::scoped_lock lock(static_line_data[line].mtx);
             if (static_line_data[line].request != nullptr) {
@@ -1224,138 +1230,48 @@ private:
 
 ******************************************************************************************/
 
-
-/*
-// Im Button-Code:
-uint32_t now = getMillis();
-if ((now - lastDebounceTime) >= 80) { // Funktioniert auch beim Überlauf!
-    lastDebounceTime = now;
-    // Button-Status auswerten
-}
-
-
-
-
-    struct LineDebounce {
-        uint32_t last_val    :  1;
-        uint32_t line_locked :  1;
-        uint32_t debounce_ms :  8;
-        uint32_t timestamp   : 22;
-    };
-
-
     uint32_t now_ms() {
-        static const auto start = std::chrono::steady_clock::now();
         return static_cast<uint32_t>(
-            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()
+            ).count()
         );
     }
 
-    bool lineDebounce(uint8_t line, uint8_t current_val) {
 
-        uint32_t state& = line_debounce[line].load(std::memory_order_relaxed);
 
-        if (!state.line_locked) {
-            state.line_locked = 1;
-            state.last_val    = current_val;
-            state.timestamp   = now_ms();
-            return false;
-        }
+    bool lineDebounce(uint8_t line_num, uint8_t value) {
 
-        if (state.last_val == current_val) false;
+        LineDebounce& line = line_debounce[line_num];
 
-        if (now_ms - state.timestamp >= state.debounce_ms) {
-            state.line_locked = 0;
-            state.timestamp   = 0;
+        if (line.debounce_ms == 0) {
+            line.last_val = value;
             return true;
         }
 
-        return false;
-    }
+        const uint32_t now = now_ms();
 
-*/
+        if (line.line_locked) {
+            if ((now - line.timestamp) < line.debounce_ms) return false;
 
+            line.line_locked = 0;
+            line.last_val    = value;
+            return true;
+        }
 
-uint32_t now_ms() {
-    static const auto start = std::chrono::steady_clock::now();
-    return static_cast<uint32_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::steady_clock::now() - start
-        ).count()
-    );
-}
+        if (value != line.last_val) {
+            line.timestamp   = now;
+            line.line_locked = 1;
+            line.last_val = value;
+            return true;
+        }
 
-/*
-bool lineDebounce(uint8_t line, uint8_t current_val) {
-    LineDebounce current = line_debounce[line].load(std::memory_order_acquire);
-    if (current.debounce_ms == 0) {
         return true;
     }
 
-    LineDebounce next;
-    uint8_t val = current_val & 0x1;
-
-    do {
-        uint32_t now_20bit = now_ms() & 0xFFFFF;
-        uint32_t elapsed   = (now_20bit - current.timestamp) & 0xFFFFF;
-
-        // Noch innerhalb der Sperrzeit -> Event verwerfen
-        if (current.line_locked && elapsed < current.debounce_ms) {
-            return false;
-        }
-
-        // Erste Flanke ODER Sperrzeit bereits abgelaufen -> akzeptieren & neu sperren
-        next             = current;
-        next.line_locked = 1;
-        next.last_val    = val;
-        next.timestamp   = now_20bit;
-
-    } while (!line_debounce[line].compare_exchange_weak(
-        current, next, std::memory_order_release, std::memory_order_acquire));
-
-    return true;
-}
 
 
 
-bool lineDebounce_neu(uint8_t line, uint8_t current_val) {
-    LineDebounce current = line_debounce[line].load(std::memory_order_acquire);
-    LineDebounce next;
-    bool result = false;
-
-    do {
-        next = current;
-        result = false;
-        uint32_t now_20bit = now_ms() & 0xFFFFF;
-
-        if (!current.line_locked) {
-            next.line_locked = 1;
-            next.last_val    = current_val & 0x1;
-            next.timestamp   = now_20bit;
-            result = false;
-        } 
-        else if (current.last_val == (current_val & 0x1)) {
-            return false; // Keine Änderung nötig, direkt raus
-        } 
-        else {
-            // 20-Bit Wrap-Around-sichere Differenz
-            uint32_t elapsed = (now_20bit - current.timestamp) & 0xFFFFF;
-            if (elapsed >= current.debounce_ms) {
-                next.line_locked = 1;
-                next.last_val    = current_val & 0x1; // Vermutlich wolltest du den neuen Wert merken
-                next.timestamp   = 0;
-                result = true;
-            } else {
-                return false;
-            }
-        }
-    } while (!line_debounce[line].compare_exchange_weak(
-        current, next, std::memory_order_release, std::memory_order_acquire));
-
-    return result;
-}
-
-*/
 /******************************************************************************************
 
     GUARD CLAUSE
@@ -1691,8 +1607,9 @@ bool lineDebounce_neu(uint8_t line, uint8_t current_val) {
         uint8_t last_prio = 255;
 
         LineDebounce& debounce = line_debounce[line];
-        debounce.line_locked = 0;
-        debounce.timestamp   = 0;
+        line_debounce[line].timestamp   = 0;
+        line_debounce[line].last_type   = 0;
+        line_debounce[line].line_locked = 0;
 
         int init_val = gpiod_line_get_value(req);
         debounce.last_type = (init_val == 1) ? GPIOD_LINE_EVENT_RISING_EDGE : GPIOD_LINE_EVENT_FALLING_EDGE;
@@ -1754,19 +1671,18 @@ bool lineDebounce_neu(uint8_t line, uint8_t current_val) {
                 const gpiod_line_event& event = buffer[i];
                 const uint64_t raw_ns    = static_cast<uint64_t>(event.ts.tv_sec) * 1000000000ULL + static_cast<uint64_t>(event.ts.tv_nsec);
                 const uint64_t timestamp = raw_ns / divisor;
-                const uint32_t now_20bit = static_cast<uint32_t>((raw_ns / 1000000ULL) & 0xFFFFF);
+                const uint32_t now_ms = static_cast<uint32_t>(raw_ns / 1000000ULL);
 
                 if (debounce.debounce_ms > 0) {
                     if (debounce.line_locked) {
-                        const uint32_t delta = (now_20bit - debounce.timestamp) & 0xFFFFF;
-                        if (delta < debounce.debounce_ms) continue;
+                        if ((now_ms - debounce.timestamp) < debounce.debounce_ms) continue;
                         debounce.line_locked = 0;
                     }
 
                     if (event.event_type == debounce.last_type) continue;
 
                     debounce.last_type = event.event_type;
-                    debounce.timestamp   = now_20bit;
+                    debounce.timestamp   = now_ms;
                     debounce.line_locked = 1;
                 }
 
@@ -1923,6 +1839,52 @@ bool lineDebounce_neu(uint8_t line, uint8_t current_val) {
         setPin(line, (flags.invertMode() == PinFlags::INVERT) ? PinValue::HIGH : PinValue::LOW);
 
         line_threads[line].reset();
+    }
+
+
+
+/******************************************************************************************
+
+   RESET ALL DATA
+
+******************************************************************************************/
+
+    void clearLineState(uint8_t line, bool full_reset = false) {
+
+        {
+            std::scoped_lock lock(pulse_data[line].mtx);
+            while (!pulse_data[line].queue.empty()) pulse_data[line].queue.pop();
+        }
+
+        {
+            std::scoped_lock lock(pwm_data[line].mtx);
+            while (!pwm_data[line].queue.empty()) pwm_data[line].queue.pop();
+        }
+
+        pulse_last_high[line].store(0, std::memory_order_relaxed);
+        pulse_last_low[line].store(0, std::memory_order_relaxed);
+
+        pwm_last_high[line].store(0, std::memory_order_relaxed);
+        pwm_last_low[line].store(0, std::memory_order_relaxed);
+
+        pulse_cycles[line].store(0, std::memory_order_relaxed);
+        pwm_cycles[line].store(0, std::memory_order_relaxed);
+        irq_cycles[line].store(0, std::memory_order_relaxed);
+
+        pulse_flags[line].flags_data.store(0, std::memory_order_relaxed);
+        pwm_flags[line].flags_data.store(0, std::memory_order_relaxed);
+        irq_flags[line].flags_data.store(0, std::memory_order_relaxed);
+        line_change[line] = {};
+
+        if (full_reset) {
+            line_debounce[line] = {};
+        }
+        else {
+            line_debounce[line].timestamp   = 0;
+            line_debounce[line].last_type   = 0;
+            line_debounce[line].last_val    = 0;
+            line_debounce[line].line_locked = 0;
+        }
     }
 
 

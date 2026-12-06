@@ -14,12 +14,25 @@
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *
- * gpiodWrapV1 is a part of the Raspino-Project <https://www.raspino.org>
+ * gpiodWrapV1 is a part of the Raspino-Project <https://raspino.org>
  * @copyright Copyright (c) 2025-2026 Raspino-Projekt <dev@raspino.org>
- * @license MIT
+ * @license GNU General Public License v3.0 (GPL-3.0-or-later)
  *
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  * 
- * Raspino (TM) is a trademark of the Raspino-Project.
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://gnu.org>.
+ * 
+ * Raspino (TM) is a trademark of the Raspino-Project and belongs to the community.
  * https://github.com/raspino-org
  */
 
@@ -1220,16 +1233,11 @@ private:
     uint32_t now_ms() {
         return static_cast<uint32_t>(
             std::chrono::duration_cast<std::chrono::milliseconds>(
-<<<<<<< HEAD
                 std::chrono::steady_clock::now().time_since_epoch()
-=======
-                std::chrono::steady_clock::now() - start
->>>>>>> ec677621179c87eba654f15e36f8825abe83b473
             ).count()
         );
     }
 
-<<<<<<< HEAD
 
 
     bool lineDebounce(uint8_t line_num, uint8_t value) {
@@ -1259,38 +1267,11 @@ private:
         }
 
         return true;
-=======
-    bool lineDebounce(uint8_t line, uint8_t current_val) {
-        LineDebounce current = line_debounce[line].load(std::memory_order_acquire);
-        if (current.debounce_ms == 0) return true;
-
-        LineDebounce next;
-        uint8_t val = current_val & 0x1;
-
-        do {
-            uint32_t now_20bit = now_ms() & 0xFFFFF;
-            uint32_t elapsed   = (now_20bit - current.timestamp) & 0xFFFFF;
-
-            if (current.line_locked && elapsed < current.debounce_ms) return false;
-
-            next             = current;
-            next.line_locked = 1;
-            next.last_val    = val;
-            next.timestamp   = now_20bit;
-
-        } while (!line_debounce[line].compare_exchange_weak(current, next, std::memory_order_release, std::memory_order_acquire));
-
-        return true;
-
->>>>>>> ec677621179c87eba654f15e36f8825abe83b473
     }
 
 
 
-<<<<<<< HEAD
 
-=======
->>>>>>> ec677621179c87eba654f15e36f8825abe83b473
 /******************************************************************************************
 
     GUARD CLAUSE
@@ -1968,7 +1949,7 @@ private:
 
     void spinHybrid(uint32_t us, UnpackedFlags flags) {
 
-        const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+            const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
 
         uint32_t wakeup_latency = 100;
 
@@ -2132,10 +2113,10 @@ namespace gpiodwrapv1 {
     constexpr auto OFFSET_NONE     = gpiodWrapV1::PinFlags::OFFSET_NONE;
     constexpr auto OFFSET_20       = gpiodWrapV1::PinFlags::OFFSET_20;
     constexpr auto OFFSET_40       = gpiodWrapV1::PinFlags::OFFSET_40;
-    constexpr auto OFFSET_60       = gpiodWrapV1::PinFlags::OFFSET_60;
-    constexpr auto OFFSET_80       = gpiodWrapV1::PinFlags::OFFSET_80;
-    constexpr auto OFFSET_100      = gpiodWrapV1::PinFlags::OFFSET_100;
-    constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;
+    constexpr auto OFFSET_60       = gpiodWrapV1::PinFlags::OFFSET_60;   //  Pi4 & 5, CM4 & 5, Pi400 & 500
+    constexpr auto OFFSET_80       = gpiodWrapV1::PinFlags::OFFSET_80;   //  Pi3, CM3
+    constexpr auto OFFSET_100      = gpiodWrapV1::PinFlags::OFFSET_100;  //  Pi2, CM2, ZERO2
+    constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;  //  Pi1, CM1, ZERO1
     constexpr auto OFFSET_140      = gpiodWrapV1::PinFlags::OFFSET_140;
 
-} //namespace gpiodwrapv1
+} //namespace gpiodwrap

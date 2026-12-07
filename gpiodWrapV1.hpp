@@ -10,15 +10,28 @@
  * @author Kay Donau
  * @gpiodWrapV1
  * @version 1.0.0-unstable
- * @date 2026-12-6
+ * @date 2026-12-7
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *
  * gpiodWrapV1 is a part of the Raspino-Project <https://raspino.org>
  * @copyright Copyright (c) 2025-2026 Raspino-Projekt <dev@raspino.org>
- * @license MIT
+ * @license GNU General Public License v3.0 (GPL-3.0-or-later)
  *
  *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://gnu.org>.
+ * 
  * Raspino (TM) is a trademark of the Raspino-Project and belongs to the community.
  * https://github.com/raspino-org
  */
@@ -203,11 +216,6 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
         if constexpr (EnableSignalHandling) watchdog();
 
         openChip(chipNum);
-
-        PinFlags pwm_default = PinFlags().setUnitMode(PinFlags::MICROS);
-        for (uint8_t i=0; i<MaxLineEntries; ++i) {
-            pwm_flags[i].applyPacket(pwm_default);
-        }
 
     }
 
@@ -703,6 +711,7 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
 
         const int8_t valid = validRequest(pin);
         if (valid != 0) return valid;
+
         if (frequency_hz == 0) return -8;
 
         duty_cycle = std::clamp(duty_cycle, 0.0f, 100.0f);
@@ -710,6 +719,7 @@ enum class PinValue     : int8_t { ERROR = -1, LOW = 0, HIGH = 1 };
         uint32_t high_us   = static_cast<uint32_t>((period_us * duty_cycle) / 100.0f);
         uint32_t low_us    = period_us - high_us;
 
+        pwm_flags[pin].applyPacket(PinFlags().setUnitMode(PinFlags::MICROS));
         pwm_last_high[pin].store(high_us, std::memory_order_relaxed);
         pwm_last_low[pin].store(low_us, std::memory_order_relaxed);
 
@@ -1540,6 +1550,7 @@ private:
         std::atomic<uint32_t>& last_low     = (type == WorkerType::PulseThread) ? pulse_last_low[line]  : pwm_last_low[line];
 
         target_flags.applyPacket(flags);
+
         uint32_t current_flags = target_flags.get();
 
         if (!line_threads[line].lock.load(std::memory_order_relaxed)) {
@@ -1936,7 +1947,7 @@ private:
 
     void spinHybrid(uint32_t us, UnpackedFlags flags) {
 
-            const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+        const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(us);
 
         uint32_t wakeup_latency = 100;
 

@@ -165,14 +165,6 @@ In C++ Source Code:
 
 ---
 
-  
-## 📄 License: MIT
-
-You are free to use, modify, and distribute this project.  
-
----
-
-  
 ## 🤝 Contributions
 
 Pull requests and improvements are welcome.  
@@ -182,12 +174,16 @@ Feel free to fork, enhance, or suggest features.
 ⭐ If this wrapper helps your project consider starring it on GitHub!  
 
 ---
-
-
   
-Copyright (C) 2025-2026 Raspino is a trademark of Raspino Projekt <dev@raspino.org>
+## 📄 License: MIT
 
-*Raspberry Pi is a trademark of the Raspberry Pi Foundation. Arduino is a trademark of Arduino AG. This project is an independent open-source development and is not affiliated with, endorsed, or sponsored by the Raspberry Pi Foundation or Arduino AG.*
-Feel free to fork, enhance, or suggest features.
+You are free to use, modify, and distribute this project.  
+
+---
+
+### ⚖️ Legal & Disclaimer
+
+Copyright (C) 2025-2026 Raspino is a trademark of Raspino Projekt <dev@raspino.org>  
 
 
+*Raspino is an independent open-source project and is not affiliated with, sponsored, or endorsed by the Raspberry Pi Foundation or Arduino AG. All trademarks belong to their respective owners. Software is provided "as is" without warranty of any kind. More information at [www.raspino.org](https://www.raspino.org).*

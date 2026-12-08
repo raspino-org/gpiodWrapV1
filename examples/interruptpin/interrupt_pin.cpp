@@ -32,7 +32,7 @@ int main() {
 
     std::cout << "Interrupts test, press button on line " << pin << "\n";
 
-    gpio.configurePin(pin, PULLUP, RISING, 40);
+    gpio.configurePin(pin, PULLUP, BOTH, 40);
 
     gpio.interruptPin(pin, [&](int pin, auto val) { 
         std::cout << event_count << ((val == IS_RISING)? " Rising event ":" Falling event ")<< "of line " << pin << "\n";

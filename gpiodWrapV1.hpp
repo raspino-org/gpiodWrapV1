@@ -9,8 +9,8 @@
  *
  * @author Kay Donau
  * @gpiodWrapV1
- * @version 1.0.0
- * @date 2026-12-7
+ * @version 1.0.0-unstable
+ * @date 2026-12-8
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *
@@ -18,7 +18,7 @@
  * @copyright Copyright (c) 2025-2026 Raspino-Projekt <dev@raspino.org>
  * @license MIT
  * 
- * Raspino (TM) is a trademark of the Raspino-Project and belongs to the community.
+ * Raspino (TM) is a trademark of the Raspino-Project.
  * https://github.com/raspino-org
  */
 
@@ -2103,4 +2103,4 @@ namespace gpiodwrapv1 {
     constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;  //  Pi1, CM1, ZERO1
     constexpr auto OFFSET_140      = gpiodWrapV1::PinFlags::OFFSET_140;
 
-} //namespace gpiodwrapv1
+} //namespace gpiodwrap

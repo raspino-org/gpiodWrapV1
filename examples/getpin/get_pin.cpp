@@ -27,7 +27,7 @@ int main() {
 
     std::cout << "Press button on line " << button << " or exit example Ctrl+C\n";
 
-    gpio.configurePin(button, PULLUP, 30);
+    gpio.configurePin(button, PULLUP, 20);
 
     while(true) {
 

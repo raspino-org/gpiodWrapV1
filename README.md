@@ -41,16 +41,16 @@
 All public functions expect the **BCM GPIO pin number** (e.g., `17` for GPIO17). – No more confusion!
 
 ```cpp
-#include "gpiodWrap.hpp"
+#include "gpiodWrapV1.hpp"
 
-gpiodWrap gpio; // Chip auto detection active
+gpiodWrapV1 gpio; // Chip auto detection active
 
 constexpr int button = 27;
 constexpr int led    = 17;
 
 int main() {
     // Recommended: import convenience aliases inside local function scope
-    using namespace gpiodwrap;
+    using namespace gpiodwrapv1;
 
     gpio.configurePin(button, PULLUP);
     gpio.configurePin(led, OUTPUT);
@@ -160,7 +160,7 @@ cmake -DNO_SIGNAL_HANDLING=ON ..
 In C++ Source Code:
 ```
 #define NO_SIGNAL_HANDLING
-#include "gpiodWrap.hpp"
+#include "gpiodWrapV1.hpp"
 ```
 
 ---

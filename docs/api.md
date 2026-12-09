@@ -155,7 +155,7 @@ Every worker thread (`PulseThread`, `PwmThread`, `InterruptThread`) can be contr
 
 ### Quick Example
 ```cpp
-using namespace gpiodwrap;
+using namespace gpiodwrapv1;
 
 gpio.configurePin(18, OUTPUT);
 

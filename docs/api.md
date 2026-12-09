@@ -226,7 +226,7 @@ All status-returning functions return `0` on success or a negative error code on
 
 | Method | Description |
 | :--- | :--- |
-| `getDebugMsg(int err_num) const` | Returns a descriptive debug string for any `gpiodWrap` or `libgpiod` error code. |
+| `getDebugMsg(int err_num) const` | Returns a descriptive debug string for any `gpiodWrapV1` or `libgpiod` error code. |
 
 #### Error Code Reference
 
@@ -257,13 +257,13 @@ All status-returning functions return `0` on success or a negative error code on
 #include <chrono>
 #include <thread>
 
-#include "gpiodWrap.hpp"
+#include "gpiodWrapV1.hpp"
 
-gpiodWrap gpio;
+gpiodWrapV1 gpio;
 
 int main() {
 
-    using namespace gpiodwrap;
+    using namespace gpiodwrapv1;
 
     int state_17 = gpio.configurePin(17, INPUT);
     if (state_17 != 0) {
@@ -276,7 +276,7 @@ int main() {
         return -1;
     }
 
-    std::cout << "gpiodWrap ready to work!\n";
+    std::cout << "gpiodWrapV1 ready to work!\n";
 
 }
 

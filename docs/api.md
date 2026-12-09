@@ -42,7 +42,7 @@ Separates input and output modes into distinct `enum class` types (`InputMode` a
 
 | Method | Description |
 | :--- | :--- |
-| `int configurePin(pin, InputMode, debounce_ms = 0, polarity = ACTIVE_HIGH, consumer = "gpiodWrapV1")` | Configures an input line (`INPUT`, `PULLUP`, `PULLDOWN`, `BIAS_DISABLE`) with optional kernel/hardware debouncing. |
+| `int configurePin(pin, InputMode, debounce_ms = 0, polarity = ACTIVE_HIGH, consumer = "gpiodWrapV1")` | Configures an input line (`INPUT`, `PULLUP`, `PULLDOWN`, `BIAS_DISABLE`) with optional software debouncing. |
 | `int configurePin(pin, OutputMode, polarity = ACTIVE_HIGH, consumer = "gpiodWrapV1")` | Configures an output line (`OUTPUT`, `OUTPUT_PULLUP`, `OPEN_DRAIN`, `OPEN_SOURCE`, `PUSH_PULL`). |
 | `int configurePin(pin, InputMode, PinEdge, debounce_ms = 0, polarity = ACTIVE_HIGH, consumer = "gpiodWrapV1")` | Configures an input line for edge interrupt detection (`RISING`, `FALLING`, `BOTH`) with optional debouncing. |
 | `int configurePin(pin, const PinConfig& cfg)` | Full low-level hardware control via `PinConfig` struct (direction, bias, drive, edge, polarity, debounce, consumer, timestamp unit and event clock source). |

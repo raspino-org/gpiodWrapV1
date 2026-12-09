@@ -8,7 +8,7 @@
 
 ## 📖 API Reference
 
-All public methods, types, and enums live inside the classes. For convenience, common constants and enums are also exposed via `using namespace gpiodwrap;` & `using namespace gpiodwrapv1;`.
+All public methods, types, and enums live inside the classes. For convenience, common constants and enums are also exposed via `using namespace gpiodwrapv1;` & `using namespace gpiodwrapv1;`.
 <br><br><br>
 Quick Navigation
 - [1. Chip Initialization & Lifecycle](#1-chip-initialization--lifecycle)

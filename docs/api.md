@@ -61,7 +61,7 @@ PinConfig cfg;
     cfg.edge     = RISING;     // RISING, FALLING, BOTH
     cfg.unit     = MILLIS;     // MILLIS, MICROS
     cfg.consumer = "myGPIO";   // Name of consumer
-    cfg.debounce = 40;         // Kernel debounce
+    cfg.debounce = 40;         // Software debounce
 
 gpio.configurePin(23, cfg);
 

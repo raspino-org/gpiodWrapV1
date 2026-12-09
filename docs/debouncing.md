@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="/resources/images/logo/gw.png" alt="gpiodWrapV1 Logo" width="260"> 
+  <img src="/resources/images/gwv1.png" alt="gpiodWrapV1 Logo" width="260"> 
 </div>
 <br><br>
 

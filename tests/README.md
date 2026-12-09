@@ -1,4 +1,4 @@
-## <img src="../resources/images/icon/rpino_icon.png" alt="Raspino Icon" width="25" height="25"/>  API Tests & Benchmarks  
+## <img src="../resources/images/rpino_icon.png" alt="Raspino Icon" width="25" height="25"/>  API Tests & Benchmarks  
 
 Docs
 - [API Reference](../docs/api.md)

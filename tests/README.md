@@ -4,8 +4,6 @@ Docs
 - [API Reference](../docs/api.md)
 - [PinFlags](../docs/pinflags.md)
 
-Tests
-- [Hardware & Kernel Debouncing](../docs/debouncing.md)
 <br>
 
 Benchmarks (external links to raspino.org)

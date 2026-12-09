@@ -5,7 +5,7 @@
 
 ## `PinFlags` & Live Runtime Control (`interruptPin`, `pulsePin` & `pwmPin`)
 <br>
-Every background worker is governed by a lock-free 32-bit `PinFlags` state register. You can either bundle multiple settings into a `PinFlags` packet when launching or updating a worker, or adjust individual parameters on the fly using direct `gpiodWrap` setter methods (`gpio.setWorker()`, `gpio.setSpinMode()`, `gpio.setJitterOffset()`, etc.).
+Every background worker is governed by a lock-free 32-bit `PinFlags` state register. You can either bundle multiple settings into a `PinFlags` packet when launching or updating a worker, or adjust individual parameters on the fly using direct `gpiodWrapV1` setter methods (`gpio.setWorker()`, `gpio.setSpinMode()`, `gpio.setJitterOffset()`, etc.).
 <br><br><br>
 
 Quick Navigation
@@ -94,19 +94,19 @@ Quick Navigation
 
 ---
 
-### Usage Examples (with `using namespace gpiodwrap;`)
+### Usage Examples (with `using namespace gpiodwrapv1;`)
 
 ```cpp
-#include "gpiodWrap.hpp"
+#include "gpiodWrapV1.hpp"
 
-gpiodWrap gpio;
+gpiodWrapV1 gpio;
 
 const unsigned int pin = 17;
 
 
 int main() {
 
-    using namespace gpiodwrap;
+    using namespace gpiodwrapv1;
     
     gpio.configurePin(pin, OUTPUT);
 

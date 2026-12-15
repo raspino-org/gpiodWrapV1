@@ -10,7 +10,11 @@
  * @author Kay Donau
  * @gpiodWrapV1
  * @version 1.0.0-unstable
+<<<<<<< HEAD
  * @date 2026-12-15
+=======
+ * @date 2026-12-14
+>>>>>>> 459768e44538f07fc40d4cf4fcce8676cd36f58a
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *

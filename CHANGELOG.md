@@ -3,7 +3,8 @@
 
 All notable changes to `gpiodWrapV1` will be documented in this file.
 
-## 2026-12-01
+
+## 2026-12-14
 
 > **Major Release: Full `gpiodWrap` (v2) Feature Parity & Software Debouncing**
 
@@ -13,7 +14,8 @@ All notable changes to `gpiodWrapV1` will be documented in this file.
 - **Split `PinMode` into `OutputMode` and `InputMode`:** Replaced the unified `PinMode` enum with separate, type-safe `OutputMode` and `InputMode` enums and corresponding `configurePin()` overloads to prevent invalid direction/bias combinations at compile time.
 
 ### Added
-- **State Management:**
+- **State Management & Dynamic Reconfiguration:**
+  - `reconfigurePin()`: Stops active workers on a pin, releases any existing request, and re-requests the line with updated `PinConfig`, `InputMode`, or `OutputMode` settings while preserving the previous consumer name when omitted.
   - `resetPin()`: Resets a pin's configuration and active worker state back to defaults.
   - `releasePin()`: Explicitly releases a requested GPIO line back to the kernel.
 - **Software PWM & Pulse Generation:**
@@ -21,6 +23,7 @@ All notable changes to `gpiodWrapV1` will be documented in this file.
   - `pwmPin()`: Generates software-timed PWM signals by duty cycle (`0.0f–100.0f%`) and frequency (`Hz`) with live queue updates and `PinFlags` configuration.
 - **Asynchronous Edge Interrupts:**
   - `interruptPin()`: Monitors configured GPIO lines asynchronously for edge events and invokes flexible user callbacks (`void()`, `void(int)`, `void(int, PinEdgeLevel)`, `void(int, uint64_t)`, or `void(int, PinEdgeLevel, uint64_t)`) with configurable `TimeUnit`, event buffer size, and poll timeout.
+  - `interruptPin(pin, const PinFlags&)`: Updates runtime worker control flags (`RUN`, `PAUSE`, `STOP`, idle duration, run mode, and spin priority) without restarting or re-registering the callback.
 - **Software Debouncing:**
   - Added deterministic software-level debouncing to reliably filter mechanical switch bounce on hardware/kernel setups where native v1 kernel debouncing is unavailable or unsupported.
 - **Worker, Timing & Jitter Control API:**
@@ -30,6 +33,12 @@ All notable changes to `gpiodWrapV1` will be documented in this file.
 - **Diagnostics:**
   - `getDebugMsg()`: Prints human-readable `[APP]` and `[GPIOD]` diagnostic messages for negative API error codes to `std::cerr`.
 - **Full `gpiodWrap` (v2) Feature Parity:** All remaining utilities, timing helpers, and safety mechanisms from `gpiodWrap` v2 are now natively supported on `libgpiod` v1.6.x (excluding hardware clock selection due to v1 kernel ABI limitations).
+
+### Fixed
+- **C++17 Overload Resolution in `interruptPin()`:** Constrained the callback template via `std::enable_if_t` so passing non-`const` `PinFlags` selects the `const PinFlags&` overload instead of triggering the callback `static_assert`, and aligned the `(int, uint64_t)` callback check.
+- **Request Flags & Initial Output Level in `lineRequest()`:** Prevented `GPIOD_LINE_REQUEST_DIRECTION_AS_IS` from being ORed into `config.flags` (which collided with the open-drain flag bit), stored the consumer string safely per line, and forwarded `initial_val` to `gpiod_line_request()`.
+- **Teardown Safety in `safeStateLine()`:** Restricted `gpiod_line_set_direction_input()` to standard push-pull outputs and avoided duplicate `gpiod_line_release()` calls during cleanup.
+- **Interrupt Event Draining in `interruptWorker()`:** Drained stale kernel edge events and synced initial debounce state before signaling `ready`, after timed and untimed `PAUSE` intervals, and on worker exit.
 
 ---
 

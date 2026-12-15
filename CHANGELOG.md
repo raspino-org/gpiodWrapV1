@@ -6,6 +6,8 @@ All notable changes to `gpiodWrapV1` will be documented in this file.
 
 ## 2026-12-14
 
+> **License Change:** Switched to **MIT**
+> 
 > **Major Release: Full `gpiodWrap` (v2) Feature Parity & Software Debouncing**
 
 `gpiodWrapV1` reaches v1.0.0 with complete API and feature parity with `gpiodWrap` (`libgpiod` v2)—including deterministic software debouncing—with the sole exception of hardware event clock selection, which is unsupported by the `libgpiod` v1.6.x kernel ABI.

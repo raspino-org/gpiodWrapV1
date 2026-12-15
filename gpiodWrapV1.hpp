@@ -892,62 +892,6 @@ public:
 
 
 
-
-
-/*
-    template <typename Func>
-    int interruptPin(unsigned int pin,
-                    Func&& userCallback,
-                    TimeUnit timestamp_unit = TimeUnit::MILLIS,
-                    uint32_t buffer_size     = 32,
-                    uint64_t timeout_ns      = 50000000ULL)
-    {
-
-        const int8_t valid = validRequest(pin);
-        if (valid != 0) return valid;
-
-        {
-            std::scoped_lock lock(static_line_data[pin].mtx);
-            if (!static_line_data[pin].request) return -3;
-        }
-
-        PinEvent cfg;
-        cfg.buffer_size    = (buffer_size == 0) ? 1 : buffer_size;
-        cfg.timeout_ns     = timeout_ns;
-        cfg.timestamp_unit = timestamp_unit;
-
-        if constexpr (std::is_invocable_v<Func, int, PinEdgeLevel, uint64_t>) {
-            cfg.callback = std::forward<Func>(userCallback);
-        }
-        else if constexpr (std::is_invocable_v<Func, int, PinEdgeLevel>) {
-            cfg.callback = [cb = std::forward<Func>(userCallback)](int p, PinEdgeLevel e, uint64_t) { cb(p, e); };
-        }
-        else if constexpr (std::is_invocable_v<Func, int>) {
-            cfg.callback = [cb = std::forward<Func>(userCallback)](int p, PinEdgeLevel, uint64_t) { cb(p); };
-        }
-        else if constexpr (std::is_invocable_v<Func, uint64_t>) {
-            cfg.callback = [cb = std::forward<Func>(userCallback)](int p, PinEdgeLevel, uint64_t t) { cb(p, t); };
-        }
-        else if constexpr (std::is_invocable_v<Func>) {
-            cfg.callback = [cb = std::forward<Func>(userCallback)](int, PinEdgeLevel, uint64_t) { cb(); };
-        }
-        else {
-            static_assert(sizeof(Func) == 0, "Callback muss void(), void(int), void(int, PinEdgeLevel) oder void(int, PinEdgeLevel, uint64_t) sein!");
-        }
-
-        stopWorkerThreads(pin);
-
-        irq_flags[pin].applyPacket(PinFlags().setWorker(PinFlags::RUN));
-
-        const int8_t result = startThreadWorker(pin, WorkerType::InterruptThread, std::move(cfg));
-        if (result != 0) return result;
-
-        return 0;
-
-    }
-*/
-
-
     int setWorker(unsigned int pin, PinFlags::Worker v)             { return applyFlagAuto(pin, PinFlags().setWorker(v)); }
     int setRunMode(unsigned int pin, PinFlags::RunMode v)           { return applyFlagAuto(pin, PinFlags().setRunMode(v)); }
     int setUnitMode(unsigned int pin, PinFlags::UnitMode v)         { return applyFlagAuto(pin, PinFlags().setUnitMode(v)); }
@@ -1191,6 +1135,8 @@ private:
     std::array<std::atomic<uint32_t>, MaxLineEntries> irq_cycles{};
 
     std::array<LineDebounce, MaxLineEntries> line_debounce{};
+
+
 
 /******************************************************************************************
 
@@ -1894,150 +1840,6 @@ private:
         }
 
         drainEvents();
-        line_threads[line].reset();
-    }
-
-    void interruptWorker(uint8_t line, PinEvent event_settings) {
-
-        struct gpiod_line* req = static_line_data[line].request;
-        if (!req) {
-            line_threads[line].reset();
-            return;
-        }
-
-        constexpr uint32_t MAX_EVENT_BUFFER = 64;
-        const uint32_t buf_cap = (event_settings.buffer_size > MAX_EVENT_BUFFER) ? MAX_EVENT_BUFFER : event_settings.buffer_size;
-
-        gpiod_line_event buffer[MAX_EVENT_BUFFER];
-
-        struct timespec wait_ts;
-        wait_ts.tv_sec  = static_cast<time_t>(event_settings.timeout_ns / 1000000000ULL);
-        wait_ts.tv_nsec = static_cast<long>(event_settings.timeout_ns % 1000000000ULL);
-
-        struct timespec zero_ts{0, 0};
-
-        uint64_t divisor = 1ULL;
-        if (event_settings.timestamp_unit == TimeUnit::MICROS)      divisor = 1000ULL;
-        else if (event_settings.timestamp_unit == TimeUnit::MILLIS) divisor = 1000000ULL;
-
-        UnpackedFlags flags{irq_flags[line].get()};
-        uint8_t last_prio = 255;
-
-        LineDebounce& debounce = line_debounce[line];
-        line_debounce[line].timestamp   = 0;
-        line_debounce[line].last_type   = 0;
-        line_debounce[line].line_locked = 0;
-
-        int init_val = gpiod_line_get_value(req);
-        debounce.last_type = (init_val == 1) ? GPIOD_LINE_EVENT_RISING_EDGE : GPIOD_LINE_EVENT_FALLING_EDGE;
-
-        line_threads[line].ready.store(true, std::memory_order_relaxed);
-
-        while (gpiod_line_event_wait(req, &zero_ts) > 0) {
-            if (gpiod_line_event_read_multiple(req, buffer, buf_cap) <= 0) break;
-        }
-
-        while (line_threads[line].running.load(std::memory_order_relaxed)) {
-
-            flags.raw = irq_flags[line].get();
-
-            if (flags.spinPriority() != last_prio) {
-                last_prio = flags.spinPriority();
-                setThreadPriority(line, static_cast<PinFlags::SpinPriority>(last_prio));
-            }
-
-            if (flags.worker() == PinFlags::STOP) break;
-
-            if (flags.worker() == PinFlags::PAUSE) {
-                uint32_t idle = flags.idleDuration();
-                if (idle > 0) {
-                    if (flags.idleUnit() == PinFlags::MICROS) std::this_thread::sleep_for(std::chrono::microseconds(idle));
-                    else std::this_thread::sleep_for(std::chrono::milliseconds(idle));
-
-                    while (gpiod_line_event_wait(req, &zero_ts) > 0) {
-                        if (gpiod_line_event_read_multiple(req, buffer, buf_cap) <= 0) break;
-                    }
-
-                    int val = gpiod_line_get_value(req);
-                    debounce.last_type   = (val == 1) ? GPIOD_LINE_EVENT_RISING_EDGE : GPIOD_LINE_EVENT_FALLING_EDGE;
-                    debounce.line_locked = 0;
-
-                    irq_flags[line].applyPacket(PinFlags().setWorker(PinFlags::RUN));
-                    flags.raw = irq_flags[line].get();
-                }
-                else {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
-                    continue;
-                }
-            }
-
-            const int waitRes = gpiod_line_event_wait(req, &wait_ts);
-            if (waitRes < 0) {
-                if (errno == EINTR) continue;
-                break;
-            }
-            if (waitRes == 0) continue;
-
-            const int eventCount = gpiod_line_event_read_multiple(req, buffer, buf_cap);
-            if (eventCount < 0) break;
-
-            for (int i = 0; i < eventCount; ++i) {
-
-                if (!line_threads[line].running.load(std::memory_order_relaxed)) break;
-
-                const gpiod_line_event& event = buffer[i];
-                const uint64_t raw_ns    = static_cast<uint64_t>(event.ts.tv_sec) * 1000000000ULL + static_cast<uint64_t>(event.ts.tv_nsec);
-                const uint64_t timestamp = raw_ns / divisor;
-                const uint32_t now_ms = static_cast<uint32_t>(raw_ns / 1000000ULL);
-
-                if (debounce.debounce_ms > 0) {
-                    if (debounce.line_locked) {
-                        if ((now_ms - debounce.timestamp) < debounce.debounce_ms) continue;
-                        debounce.line_locked = 0;
-                    }
-
-                    if (event.event_type == debounce.last_type) continue;
-
-                    debounce.last_type = event.event_type;
-                    debounce.timestamp   = now_ms;
-                    debounce.line_locked = 1;
-                }
-
-                bool fire_callback = false;
-                PinEdgeLevel edge_level = PinEdgeLevel::IS_FALLING;
-
-                if (debounce.event_type == 3) {
-                    fire_callback = true;
-                    edge_level = (event.event_type == GPIOD_LINE_EVENT_RISING_EDGE) ? PinEdgeLevel::IS_RISING : PinEdgeLevel::IS_FALLING;
-                }
-                else if (debounce.event_type == 1 && event.event_type == GPIOD_LINE_EVENT_RISING_EDGE) {
-                    fire_callback = true;
-                    edge_level = PinEdgeLevel::IS_RISING;
-                }
-                else if (debounce.event_type == 2 && event.event_type == GPIOD_LINE_EVENT_FALLING_EDGE) {
-                    fire_callback = true;
-                    edge_level = PinEdgeLevel::IS_FALLING;
-                }
-
-                if (!fire_callback) continue;
-
-                event_settings.callback(line, edge_level, timestamp);
-
-                uint32_t rem = irq_cycles[line].load(std::memory_order_relaxed);
-                if (rem > 0) {
-                    if (irq_cycles[line].fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                        line_threads[line].running.store(false, std::memory_order_relaxed);
-                        break;
-                    }
-                }
-
-                if (flags.runMode() == PinFlags::SEQUENCE) {
-                    line_threads[line].running.store(false, std::memory_order_relaxed);
-                    break;
-                }
-            }
-        }
-
         line_threads[line].reset();
     }
 

@@ -436,72 +436,6 @@ public:
 
 
    /**
-    * @brief Reconfigures an already requested (or free) GPIO line with new PinConfig settings.
-    *
-    * Stops active workers on the pin, releases any existing request, and re-requests
-    * the line with the updated configuration. Keeps the previous consumer name if
-    * settings.consumer is nullptr.
-    */
-    int reconfigurePin(unsigned int pin, const PinConfig& config, PinValue initial_val = PinValue::LOW) {
-
-        const int8_t valid = validRequest(pin);
-        if (valid != 0) return valid;
-
-        PinConfig merged = config;
-        if (!merged.consumer || merged.consumer[0] == '\0') {
-            std::scoped_lock lock(static_line_data[pin].mtx);
-            merged.consumer = static_line_data[pin].consumer.c_str();
-        }
-
-        return lineRequest(pin, merged, initial_val);
-    }
-
-    int reconfigurePin(unsigned int pin,
-                       InputMode mode,
-                       uint16_t debounce = 0,
-                       PinPolarity polarity = PinPolarity::ACTIVE_HIGH,
-                       const char* consumer = nullptr)
-    {
-        PinConfig config;
-        config.input    = mode;
-        config.debounce = debounce;
-        config.polarity = polarity;
-        config.consumer = consumer;
-        return reconfigurePin(pin, config);
-    }
-
-    int reconfigurePin(unsigned int pin,
-                       OutputMode mode,
-                       PinPolarity polarity = PinPolarity::ACTIVE_HIGH,
-                       const char* consumer = nullptr,
-                       PinValue initial_val = PinValue::LOW)
-    {
-        PinConfig config;
-        config.output   = mode;
-        config.polarity = polarity;
-        config.consumer = consumer;
-        return reconfigurePin(pin, config, initial_val);
-    }
-
-    int reconfigurePin(unsigned int pin,
-                       InputMode mode,
-                       PinEdge edge,
-                       uint16_t debounce = 0,
-                       PinPolarity polarity = PinPolarity::ACTIVE_HIGH,
-                       const char* consumer = nullptr)
-    {
-        PinConfig config;
-        config.input    = mode;
-        config.edge     = edge;
-        config.debounce = debounce;
-        config.polarity = polarity;
-        config.consumer = consumer;
-        return reconfigurePin(pin, config);
-    }
-
-
-
-   /**
     * @brief Stops active background workers on a pin and resets its output level.
     *
     * Halts any running pulse, PWM, or interrupt worker threads associated with the pin.
@@ -973,7 +907,7 @@ public:
 
         std::string_view err_msg;
         switch (err_num) {
-            case -22: err_msg = " [GPIOD] Line xxx"; break;
+            case -22: err_msg = " [GPIOD] Save state line on exit failed"; break;
             case -21: err_msg = " [GPIOD] Line request failed"; break;
             case -20: err_msg = " [GPIOD] Set line direction failed"; break;
             case -12: err_msg = " [APP] Thread priority outside the valid range"; break;
@@ -2020,12 +1954,8 @@ private:
 
         if (!line) return -21;
 
-        if (gpiod_line_direction(line) == GPIOD_LINE_DIRECTION_OUTPUT &&
-            !gpiod_line_is_open_drain(line) &&
-            !gpiod_line_is_open_source(line))
-        {
-            if (gpiod_line_set_direction_input(line) < 0) return -20;
-        }
+        int res = gpiod_line_set_config(line, GPIOD_LINE_REQUEST_DIRECTION_INPUT, GPIOD_LINE_REQUEST_FLAG_BIAS_DISABLE, 0);
+        if (res < 0) return -22;
 
         return 0;
     }

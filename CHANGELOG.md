@@ -4,10 +4,9 @@
 All notable changes to `gpiodWrapV1` will be documented in this file.
 
 
+
 ## 2026-12-14
 
-> **License Change:** Switched to **MIT**
-> 
 > **Major Release: Full `gpiodWrap` (v2) Feature Parity & Software Debouncing**
 
 `gpiodWrapV1` reaches v1.0.0 with complete API and feature parity with `gpiodWrap` (`libgpiod` v2)—including deterministic software debouncing—with the sole exception of hardware event clock selection, which is unsupported by the `libgpiod` v1.6.x kernel ABI.
@@ -17,7 +16,6 @@ All notable changes to `gpiodWrapV1` will be documented in this file.
 
 ### Added
 - **State Management & Dynamic Reconfiguration:**
-  - `reconfigurePin()`: Stops active workers on a pin, releases any existing request, and re-requests the line with updated `PinConfig`, `InputMode`, or `OutputMode` settings while preserving the previous consumer name when omitted.
   - `resetPin()`: Resets a pin's configuration and active worker state back to defaults.
   - `releasePin()`: Explicitly releases a requested GPIO line back to the kernel.
 - **Software PWM & Pulse Generation:**

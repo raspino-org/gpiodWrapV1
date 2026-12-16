@@ -7,7 +7,7 @@
 <br>
 <br>
 
-#### Also available for libgpiod V2 (v2.x) <a href="https://github.com/raspino-org/gpiodWrap">gpioWrap</a>
+#### Also available for libgpiod V2 (v2.x) <a href="https://github.com/raspino-org/gpiodWrap">gpiodWrap</a>
 
 ---
 

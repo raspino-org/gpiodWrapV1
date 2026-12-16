@@ -9,8 +9,8 @@
  *
  * @author Kay Donau
  * @gpiodWrapV1
- * @version 1.0.0-unsatble
- * @date 2026-12-14
+ * @version 1.0.0
+ * @date 2026-12-16
  *
  * @github https://github.com/raspino-org/gpiodWrapV1
  *
@@ -733,9 +733,6 @@ public:
 
 
 
-
-
-
     /**
      * @brief Updates runtime control flags for an active interrupt worker on a pin.
      *
@@ -1306,7 +1303,6 @@ private:
 
         return true;
     }
-
 
 
 
@@ -1946,7 +1942,7 @@ private:
 
    SAFE-BY-DEFAULT 
 
-   @brief Put lines into a high-resistance state
+   @brief Put lines into a input high-resistance state
 
 ******************************************************************************************/
 
@@ -2116,6 +2112,7 @@ private:
  *       Prefer placing it inside a local function scope (e.g., inside `main()`).
  */
 namespace gpiodwrapv1 {
+
     using PinConfig  = gpiodWrapV1::PinConfig;
     using PinFlags   = gpiodWrapV1::PinFlags;
     using WorkerType = gpiodWrapV1::WorkerType;
@@ -2167,10 +2164,10 @@ namespace gpiodwrapv1 {
     constexpr auto OFFSET_NONE     = gpiodWrapV1::PinFlags::OFFSET_NONE;
     constexpr auto OFFSET_20       = gpiodWrapV1::PinFlags::OFFSET_20;
     constexpr auto OFFSET_40       = gpiodWrapV1::PinFlags::OFFSET_40;
-    constexpr auto OFFSET_60       = gpiodWrapV1::PinFlags::OFFSET_60;   //  Pi4 & 5, CM4 & 5, Pi400 & 500
-    constexpr auto OFFSET_80       = gpiodWrapV1::PinFlags::OFFSET_80;   //  Pi3, CM3
-    constexpr auto OFFSET_100      = gpiodWrapV1::PinFlags::OFFSET_100;  //  Pi2, CM2, ZERO2
-    constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;  //  Pi1, CM1, ZERO1
+    constexpr auto OFFSET_60       = gpiodWrapV1::PinFlags::OFFSET_60;
+    constexpr auto OFFSET_80       = gpiodWrapV1::PinFlags::OFFSET_80;
+    constexpr auto OFFSET_100      = gpiodWrapV1::PinFlags::OFFSET_100;
+    constexpr auto OFFSET_120      = gpiodWrapV1::PinFlags::OFFSET_120;
     constexpr auto OFFSET_140      = gpiodWrapV1::PinFlags::OFFSET_140;
 
-} //namespace gpiodwrap
+} //namespace gpiodwrapv1

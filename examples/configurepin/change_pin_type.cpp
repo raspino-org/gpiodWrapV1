@@ -67,7 +67,7 @@ int main() {
     std::cout << "Wait for a period of 4 seconds.\n";
     std::this_thread::sleep_for(std::chrono::seconds(4));
 
-    std::cout << "Reset worker and set to low level, change line type ends.\n";
+    std::cout << "Set line to low level, change line type ends.\n";
     gpio.setPin(pin, LOW);
 
     return 0;

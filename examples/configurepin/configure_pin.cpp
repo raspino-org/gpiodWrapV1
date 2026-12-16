@@ -57,7 +57,7 @@ int main() {
         cfg.drive    = OPEN_DRAIN;        // PUSH_PULL, OPEN_DRAIN, OPEN_SOURCE
         cfg.consumer = "myGPIO";          // Name of consumer
 
-    gpio.configurePin(17, cfg);
+    gpio.configurePin(25, cfg);
 
 
     while (true) { std::this_thread::sleep_for(std::chrono::milliseconds(400)); }

@@ -119,7 +119,7 @@ g++ -std=c++17 -O2 main.cpp -o app -lgpiod -pthread
   
 ## 📚 Documentation Overview
 
-The complete API reference, parameter tables, and code examples are available in the [`docs/`](docs/) directory:
+The complete API reference, parameter tables, and code examples are available in the [`docs/`](/docs) directory:
 
 1. **[Overview & Architecture](docs/api.md)** - Namespace design, BCM numbering, and module overview.
 2. **[Quick Start & Basic I/O](docs/api.md#1-chip-initialization--lifecycle)** - `openChip`, `closeChip`, Watchdog/Signal handling, `PinConfig`, `setPin`, `getPin`, `getPinChange`.

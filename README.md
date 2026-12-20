@@ -1,4 +1,9 @@
-<div align="right"><img src="https://www.raspino.org/views/view_status.php?rp=gpiodWrapV1" alt="Views"></div>
+<div style="display: flex; gap: 16px;" align="center">
+<img src="https://www.raspino.org/views/view_status.php?rp=gpiodWrapV1&type=release" alt="Views">
+<img src="https://www.raspino.org/views/view_status.php?rp=gpiodWrapV1&type=stars" alt="Views">
+<img src="https://www.raspino.org/views/view_status.php?rp=gpiodWrapV1" alt="Views">
+</div>  
+
 <div align="center">
   <img src="/resources/images/gwv1.png" alt="gpiodWrapV1 Logo" width="260">
   <br><br>

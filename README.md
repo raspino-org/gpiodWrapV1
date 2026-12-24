@@ -47,6 +47,10 @@
 All public functions expect the **BCM GPIO pin number** (e.g., `17` for GPIO17). – No more confusion!
 
 ```cpp
+
+#include <chrono>
+#include <thread>
+
 #include "gpiodWrapV1.hpp"
 
 gpiodWrapV1 gpio; // Chip auto detection active
@@ -67,6 +71,8 @@ int main() {
         } else {
             gpio.setPin(led, LOW);
         }
+        
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
 ```
